@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0a0e14" />
+  <title>Delta Force Mobile Hub — Build Súng, Chế Tạo & Setting</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0a0e14;
+      color: #e2e8f0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .tac-card {
+      background: #121822;
+      border: 1px solid #222d3d;
+    }
+    .tac-card:hover {
+      border-color: #2f4358;
+    }
+    .safe-pb {
+      padding-bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px));
+    }
+  </style>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon192.png" />
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', async () => {
+        try {
+          const reg = await navigator.serviceWorker.register('sw.js');
+          if ('periodicSync' in reg) {
+            try { await reg.periodicSync.register('df-hourly-meta', { minInterval: 60 * 60 * 1000 }); } catch (e) {}
+          }
+        } catch (e) {}
+      });
+    }
+  </script>
+</head>
+<body class="min-h-screen overflow-x-hidden">
+  <!-- Top Tactical Header -->
+  <header class="sticky top-0 z-40 bg-[#0a0e14]/90 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-slate-950 font-black text-xs shrink-0">
+          DF
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight truncate text-white">Delta Force Mobile Hub</h1>
+          <div class="flex items-center gap-1.5 text-[10px] text-emerald-400 font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span id="syncStatusText">Season Aurora / S12 • Tự đồng bộ mỗi giờ</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span id="hourlyCountdown" title="Đếm ngược tự đồng bộ build mỗi 60 phút"
+          class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700/80 text-[11px] font-bold text-emerald-400 tabular-nums">
+          60:00
+        </span>
+        <button id="syncNowBtn" type="button" title="Đồng bộ build & meta ngay"
+          class="p-2 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-300 hover:text-emerald-400 transition">
+          <i id="syncIcon" data-lucide="refresh-cw" class="w-4 h-4"></i>
+        </button>
+        <button id="notifPermBtn" type="button" title="Bật thông báo hẹn giờ chế tạo"
+          class="p-2 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-300 hover:text-emerald-400 transition">
+          <i data-lucide="bell" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Scrollable Content -->
+  <main class="max-w-3xl mx-auto px-4 pt-4 safe-pb space-y-5">
+
+    <!-- PANEL: BUILDS (GUNSMITH) -->
+    <section id="panel-builds" class="tab-panel space-y-4">
+      <div class="flex flex-col gap-3">
+        <!-- Search -->
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="buildSearch" type="search" placeholder="Tìm súng (CI-19, K437, AWM, MDR, M4A1...)"
+            class="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl bg-[#121822] border border-slate-800 focus:outline-none focus:border-emerald-500 text-white placeholder-slate-500" />
+        </div>
+
+        <!-- Mode & Class filters -->
+        <div class="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+          <div class="inline-flex p-1 rounded-xl bg-[#121822] border border-slate-800 text-xs shrink-0">
+            <button type="button" data-mode="all" class="mode-btn px-3 py-1.5 rounded-lg font-semibold bg-emerald-500 text-slate-950">Tất cả</button>
+            <button type="button" data-mode="Operations" class="mode-btn px-3 py-1.5 rounded-lg font-medium text-slate-400">Operations</button>
+            <button type="button" data-mode="Warfare" class="mode-btn px-3 py-1.5 rounded-lg font-medium text-slate-400">Warfare</button>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-cls="all" class="cls-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 text-emerald-400 border border-emerald-500/40">All</button>
+            <button type="button" data-cls="AR" class="cls-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#121822] text-slate-400 border border-slate-800">AR</button>
+            <button type="button" data-cls="SMG" class="cls-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#121822] text-slate-400 border border-slate-800">SMG</button>
+            <button type="button" data-cls="Sniper" class="cls-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#121822] text-slate-400 border border-slate-800">Sniper</button>
+            <button type="button" data-cls="LMG" class="cls-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#121822] text-slate-400 border border-slate-800">LMG</button>
+            <button type="button" data-cls="Shotgun" class="cls-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#121822] text-slate-400 border border-slate-800">SG</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Highlighted Ammo Note -->
+      <div class="tac-card rounded-2xl p-3.5 border-amber-500/30 bg-amber-500/5">
+        <div class="flex items-center gap-2 text-xs font-bold text-amber-400 mb-1">
+          <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+          Đạn Meta Season Aurora (mới)
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-300">
+          <div><strong class="text-white">5.56 CINDER (Lv.4):</strong> Đạn cháy, tăng giật</div>
+          <div><strong class="text-white">.300BLK TIV/TTV:</strong> Nổ lan 4m sau vài viên</div>
+          <div><strong class="text-white">9x19 7N30 (Lv.5):</strong> Xuyên giáp rẻ, tăng giật</div>
+          <div><strong class="text-white">5.7x28 (AR-57):</strong> Tốt với giáp nhẹ, bắn 900 RPM</div>
+        </div>
+      </div>
+
+      <!-- Hourly Community Patch & Meta Feed -->
+      <div class="tac-card rounded-2xl p-3.5 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 text-xs font-bold text-sky-400">
+            <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+            Cộng đồng r/DeltaForceGlobal (tự làm mới mỗi giờ)
+          </div>
+          <span id="communitySyncBadge" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">Chờ kết nối</span>
+        </div>
+        <div id="communityFeedList" class="space-y-1.5 text-xs text-slate-300">
+          <div class="text-[11px] text-slate-500">Đang dùng dữ liệu build Season Aurora / S12 đã xác thực. Bấm biểu tượng xoay để thử tải bài hot mới nhất.</div>
+        </div>
+      </div>
+
+      <!-- Weapon Cards -->
+      <div id="buildsGrid" class="space-y-3"></div>
+    </section>
+
+    <!-- PANEL: CRAFTING (BLACK SITE) -->
+    <section id="panel-crafting" class="tab-panel hidden space-y-5">
+      <!-- Interactive Profit Calculator -->
+      <div class="tac-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="calculator" class="w-4 h-4 text-emerald-400"></i>
+            Máy tính lãi bàn chế tạo (Black Site)
+          </h2>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">Tekniq Alloy</span>
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <label class="space-y-1">
+            <span class="text-slate-400">Giá bán dự kiến</span>
+            <input id="calcSell" type="number" value="200000" min="0" step="1000"
+              class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white tabular-nums focus:outline-none focus:border-emerald-500" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-slate-400">Tổng tiền nguyên liệu</span>
+            <input id="calcCost" type="number" value="114000" min="0" step="1000"
+              class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white tabular-nums focus:outline-none focus:border-emerald-500" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-slate-400">Phí đăng / thuế (%)</span>
+            <input id="calcFee" type="number" value="10" min="0" max="50" step="1"
+              class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white tabular-nums focus:outline-none focus:border-emerald-500" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-slate-400">Thời gian chế tạo (giờ)</span>
+            <input id="calcHours" type="number" value="8" min="0.5" step="0.5"
+              class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white tabular-nums focus:outline-none focus:border-emerald-500" />
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-800">
+          <div class="rounded-xl bg-slate-950/70 p-3 border border-slate-800">
+            <div class="text-[11px] text-slate-400">Lãi ròng / mẻ</div>
+            <div id="calcNetProfit" class="text-lg font-extrabold text-emerald-400 tabular-nums mt-0.5">+66,000</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/70 p-3 border border-slate-800">
+            <div class="text-[11px] text-slate-400">Lãi ước tính / giờ</div>
+            <div id="calcPerHour" class="text-lg font-extrabold text-amber-400 tabular-nums mt-0.5">+8,250</div>
+          </div>
+        </div>
+        <p class="text-[10px] text-slate-500">Mẹo: Luôn kiểm tra giá chợ (Auction House) trong game trước khi mua nguyên liệu hàng loạt.</p>
+      </div>
+
+      <!-- Bench filter -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button type="button" data-bench="all" class="bench-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950 shrink-0">Tất cả bàn</button>
+        <button type="button" data-bench="Pharmacy" class="bench-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#121822] text-slate-400 border border-slate-800 shrink-0">Pharmacy (Y tế)</button>
+        <button type="button" data-bench="Tech" class="bench-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#121822] text-slate-400 border border-slate-800 shrink-0">Tech (Phụ kiện)</button>
+        <button type="button" data-bench="Workbench" class="bench-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#121822] text-slate-400 border border-slate-800 shrink-0">Workbench (Đạn)</button>
+        <button type="button" data-bench="Armor Bench" class="bench-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#121822] text-slate-400 border border-slate-800 shrink-0">Armor Bench (Giáp)</button>
+      </div>
+
+      <!-- Suggested Craft List -->
+      <div id="craftList" class="space-y-2.5"></div>
+
+      <!-- Upgrade Priority -->
+      <div class="tac-card rounded-2xl p-4 space-y-2.5">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <i data-lucide="layers" class="w-4 h-4 text-sky-400"></i>
+          Thứ tự ưu tiên nâng cấp Black Site
+        </h3>
+        <ol class="space-y-2 text-xs text-slate-300 list-decimal list-inside">
+          <li><strong class="text-white">Stash & Central Command (Rất cao):</strong> Tăng kho chứa và slot đăng bán Auction House.</li>
+          <li><strong class="text-white">Armor Bench, Pharmacy & Cyber Warfare (Cao):</strong> Tự chế giáp, thuốc sửa giáp và phụ kiện thay vì mua đắt.</li>
+          <li><strong class="text-white">Workbench (Trung bình):</strong> Mở khóa chế đạn hiếm khi đã quen meta súng.</li>
+          <li><strong class="text-white">Combat Skills & Firing Range (Trung bình):</strong> Tăng thể lực, tốc độ hồi phục và sức mang.</li>
+          <li><strong class="text-white">Decontamination Chamber (Tùy map):</strong> Bắt buộc nếu bạn hay đi map phóng xạ AZ3.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- PANEL: SETTINGS (MOBILE) -->
+    <section id="panel-settings" class="tab-panel hidden space-y-4">
+      <!-- Graphics Preset Toggle -->
+      <div class="tac-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="smartphone" class="w-4 h-4 text-emerald-400"></i>
+            Cấu hình đồ họa Mobile
+          </h2>
+          <div class="inline-flex p-0.5 rounded-lg bg-slate-950 border border-slate-800 text-[11px]">
+            <button type="button" data-gfx="fps" class="gfx-btn px-2.5 py-1 rounded-md font-semibold bg-emerald-500 text-slate-950">Max FPS</button>
+            <button type="button" data-gfx="balanced" class="gfx-btn px-2.5 py-1 rounded-md font-medium text-slate-400">Cân bằng</button>
+          </div>
+        </div>
+        <div id="gfxRows" class="divide-y divide-slate-800/80 text-xs"></div>
+      </div>
+
+      <!-- Sensitivity & Gyro Table -->
+      <div class="tac-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="crosshair" class="w-4 h-4 text-amber-400"></i>
+            Độ nhạy & Con quay hồi chuyển (Gyro)
+          </h2>
+          <button id="copySensBtn" type="button"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-emerald-400 transition">
+            <i data-lucide="copy" class="w-3 h-3"></i>
+            Sao chép
+          </button>
+        </div>
+        <div class="divide-y divide-slate-800/80 text-xs" id="sensRows"></div>
+      </div>
+
+      <!-- Pro Mobile HUD Checklist -->
+      <div class="tac-card rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-bold text-white flex items-center gap-2">
+          <i data-lucide="check-square" class="w-4 h-4 text-sky-400"></i>
+          Checklist cài đặt & HUD 4 ngón
+        </h2>
+        <div id="settingChecklist" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- PANEL: TIMERS (CRAFTING BATCHES) -->
+    <section id="panel-timers" class="tab-panel hidden space-y-4">
+      <div class="tac-card rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-bold text-white flex items-center gap-2">
+          <i data-lucide="clock" class="w-4 h-4 text-emerald-400"></i>
+          Hẹn giờ thu hoạch mẻ chế tạo
+        </h2>
+        <p class="text-xs text-slate-400">Tạo đồng hồ đếm ngược cho từng bàn Black Site (lưu ngay trên máy, mở lại vẫn tiếp tục đếm đúng thời gian thực).</p>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-preset="Field Med Crate|480" class="timer-preset-btn p-2.5 rounded-xl bg-slate-900 border border-slate-700/80 hover:border-emerald-500 text-left text-xs transition">
+            <div class="font-bold text-white">Field Med Crate</div>
+            <div class="text-[11px] text-emerald-400">8 giờ (Pharmacy)</div>
+          </button>
+          <button type="button" data-preset="Gold Elite Vest|480" class="timer-preset-btn p-2.5 rounded-xl bg-slate-900 border border-slate-700/80 hover:border-emerald-500 text-left text-xs transition">
+            <div class="font-bold text-white">Gold Elite Vest</div>
+            <div class="text-[11px] text-emerald-400">8 giờ (Armor)</div>
+          </button>
+          <button type="button" data-preset="6.8mm Gold Ammo|480" class="timer-preset-btn p-2.5 rounded-xl bg-slate-900 border border-slate-700/80 hover:border-emerald-500 text-left text-xs transition">
+            <div class="font-bold text-white">6.8mm Gold Ammo</div>
+            <div class="text-[11px] text-emerald-400">8 giờ (Workbench)</div>
+          </button>
+          <button type="button" data-preset="Purple Laser x4|270" class="timer-preset-btn p-2.5 rounded-xl bg-slate-900 border border-slate-700/80 hover:border-emerald-500 text-left text-xs transition">
+            <div class="font-bold text-white">Purple Laser x4</div>
+            <div class="text-[11px] text-amber-400">4 giờ 30 phút (Tech)</div>
+          </button>
+        </div>
+
+        <div class="flex gap-2 pt-2 border-t border-slate-800">
+          <input id="customTimerName" type="text" placeholder="Tên mẻ đồ..."
+            class="flex-1 min-w-0 px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
+          <input id="customTimerMin" type="number" value="60" min="1" max="1440"
+            class="w-20 px-2.5 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white tabular-nums focus:outline-none focus:border-emerald-500" />
+          <button id="addCustomTimerBtn" type="button"
+            class="px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shrink-0">
+            + Thêm
+          </button>
+        </div>
+      </div>
+
+      <div id="activeTimersList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- PANEL: SAVED -->
+    <section id="panel-saved" class="tab-panel hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-white">Build súng đã ghim</h2>
+        <button id="clearFavBtn" type="button" class="text-xs text-rose-400 hover:underline hidden">Bỏ ghim tất cả</button>
+      </div>
+      <div id="savedBuildsGrid" class="space-y-3"></div>
+      <div id="savedEmpty" class="tac-card rounded-2xl p-8 text-center text-slate-500 text-xs">
+        <i data-lucide="bookmark" class="w-7 h-7 mx-auto mb-2 opacity-50"></i>
+        Chưa ghim build nào. Nhấn biểu tượng dấu trang trên thẻ súng để lưu nhanh.
+      </div>
+    </section>
+  </main>
+
+  <!-- Fixed Bottom Mobile Navigation -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-[#0d121a]/95 backdrop-blur-md border-t border-slate-800">
+    <div class="max-w-3xl mx-auto grid grid-cols-5 h-16">
+      <button type="button" data-tab="builds" class="nav-btn flex flex-col items-center justify-center gap-1 text-emerald-400 text-[10px] font-semibold">
+        <i data-lucide="target" class="w-5 h-5"></i>
+        <span>Build súng</span>
+      </button>
+      <button type="button" data-tab="crafting" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 text-[10px] font-medium">
+        <i data-lucide="hammer" class="w-5 h-5"></i>
+        <span>Chế tạo</span>
+      </button>
+      <button type="button" data-tab="settings" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 text-[10px] font-medium">
+        <i data-lucide="sliders" class="w-5 h-5"></i>
+        <span>Setting</span>
+      </button>
+      <button type="button" data-tab="timers" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 text-[10px] font-medium relative">
+        <i data-lucide="timer" class="w-5 h-5"></i>
+        <span>Hẹn giờ</span>
+        <span id="timerDot" class="hidden absolute top-2 right-4 w-2 h-2 rounded-full bg-amber-400"></span>
+      </button>
+      <button type="button" data-tab="saved" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 text-[10px] font-medium relative">
+        <i data-lucide="bookmark" class="w-5 h-5"></i>
+        <span>Đã ghim</span>
+        <span id="savedBadge" class="hidden absolute top-1.5 right-3 px-1.5 rounded-full bg-emerald-500 text-slate-950 text-[9px] font-extrabold">0</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold shadow-lg opacity-0 pointer-events-none transition-all duration-200 whitespace-nowrap"></div>
+
+  <script>
+    // ---------- Grounded Dataset (Season Aurora / S12, verified 2026) ----------
+    const WEAPON_BUILDS = [
+      {
+        id: 'ci-19',
+        name: 'CI-19',
+        cls: 'AR',
+        caliber: '5.56×45mm',
+        tier: 'S',
+        modes: ['Operations', 'Warfare'],
+        operator: 'D-Wolf',
+        summary: 'Súng trường toàn diện nhất meta: ổn định cao, sát thương tốt, hệ số headshot cao; nòng giảm thanh Tenglong kéo tầm lên 54m.',
+        attachments: ['Long Barrel / Tenglong Suppressor', 'Vertical Grip', '60-Round Drum', 'Red Dot / 2× Optic'],
+        sidearm: '93R',
+        utility: 'Frag Grenade + Flashbang • Motorized Exoskeleton'
+      },
+      {
+        id: 'k437',
+        name: 'K437',
+        cls: 'AR',
+        caliber: '5.56×45mm',
+        tier: 'S',
+        modes: ['Operations', 'Warfare'],
+        operator: 'D-Wolf / Sineva',
+        summary: 'Top pick Operations sau buff nòng Lancer Long Barrel Combo (+50% tầm/vận tốc đầu đạn ở Operations, +25% ở Warfare).',
+        attachments: ['Lancer Long Barrel Combo', 'Red Dot Optic', 'Extended Mag', 'Stability Grip'],
+        sidearm: '1911',
+        utility: 'Smoke Grenade + Frag'
+      },
+      {
+        id: 'm4a1',
+        name: 'M4A1',
+        cls: 'AR',
+        caliber: '5.56×45mm',
+        tier: 'S',
+        modes: ['Warfare'],
+        operator: 'D-Wolf',
+        summary: 'S-tier Warfare dễ kiểm soát, cân bằng mọi cự ly và phụ kiện phổ biến.',
+        attachments: ['Red Dot', 'Extended Mag', 'Compensator / Long Barrel', 'Vertical Grip'],
+        sidearm: 'Glock / 93R',
+        utility: 'Frag + Smoke Grenade'
+      },
+      {
+        id: 'mdr',
+        name: 'MDR',
+        cls: 'AR',
+        caliber: '7.62×51mm',
+        tier: 'S',
+        modes: ['Warfare'],
+        operator: 'Vyron / D-Wolf',
+        summary: 'Nhận buff lớn nhất Warfare ở Season Aurora: giảm phạt handling của băng đạn .308 Extended từ −12 xuống −4.',
+        attachments: ['.308 Extended Mag', 'Red Dot / 2× Optic', 'Muzzle Brake', 'Angled/Vertical Grip'],
+        sidearm: 'G18',
+        utility: 'Smoke + Frag'
+      },
+      {
+        id: 'k416',
+        name: 'K416',
+        cls: 'AR',
+        caliber: '5.56×45mm',
+        tier: 'A+',
+        modes: ['Operations', 'Warfare'],
+        operator: 'Sineva',
+        summary: 'Tốc bắn cao, xuyên giáp tốt, được tăng sát thương Operations từ 31 lên 32 ở Season Aurora.',
+        attachments: ['Long Barrel', 'Red Dot', 'Extended Mag', 'Foregrip'],
+        sidearm: '1911',
+        utility: 'Frag + Flashbang • Total Armor'
+      },
+      {
+        id: 'ar-57',
+        name: 'AR-57',
+        cls: 'AR',
+        caliber: '5.7×28mm',
+        tier: 'A+',
+        modes: ['Operations', 'Warfare'],
+        operator: 'Vyron',
+        summary: 'Băng đạn 50 viên đặt trên nóc, tốc bắn 900 RPM; được buff xuyên giáp 31 → 32 ở Operations.',
+        attachments: ['Top-mounted 50-Round Mag', 'Red Dot', 'Suppressor', 'Recoil Control Grip'],
+        sidearm: 'G18',
+        utility: 'Flashbang + Smoke'
+      },
+      {
+        id: 'awm',
+        name: 'AWM',
+        cls: 'Sniper',
+        caliber: '.338 Lapua',
+        tier: 'BIC',
+        modes: ['Operations', 'Warfare'],
+        operator: 'Luna',
+        summary: 'Best in Class dòng ngắm: bắn hạ một viên ở tầm xa.',
+        attachments: ['Long Barrel', '6× Scope', 'Stabilizing Stock'],
+        sidearm: '1911',
+        utility: 'Claymore + Smoke • Recon Arrow'
+      },
+      {
+        id: 'pkm',
+        name: 'PKM',
+        cls: 'LMG',
+        caliber: '7.62×54mmR',
+        tier: 'BIC',
+        modes: ['Operations', 'Warfare'],
+        operator: 'Shepherd',
+        summary: 'Best in Class LMG: hỏa lực áp chế mạnh với băng đạn lớn.',
+        attachments: ['Bipod', 'Extended Belt', 'Optic 2×'],
+        sidearm: 'Heavy Pistol',
+        utility: 'Frag + Smoke • Sonic Paralysis'
+      },
+      {
+        id: 'smg-45',
+        name: 'SMG-45',
+        cls: 'SMG',
+        caliber: '.45 ACP',
+        tier: 'S',
+        modes: ['Warfare', 'Operations'],
+        operator: 'Vyron',
+        summary: 'TTK cực nhanh ở cận chiến (CQB), cơ động cao, rất hợp rush nhà.',
+        attachments: ['Suppressor', 'Extended Mag', 'Red Dot'],
+        sidearm: 'G18',
+        utility: 'Concussion + Stun • Crouching Tiger'
+      },
+      {
+        id: 'fs-12',
+        name: 'FS-12',
+        cls: 'Shotgun',
+        caliber: '12 Gauge',
+        tier: 'BIC',
+        modes: ['Operations'],
+        operator: 'Vyron / D-Wolf',
+        summary: 'Shotgun tier-3 đầu tiên có chế độ pump/semi-auto; rất phổ biến với build băng 20 viên bắn chân (leg-shot).',
+        attachments: ['20-Round Mag', 'Short/Compact Barrel (nếu nhét slot phụ)', 'Red Dot / Laser'],
+        sidearm: 'Tùy biến slot',
+        utility: 'Flashbang + Smoke'
+      }
+    ];
+
+    const CRAFT_SUGGESTIONS = [
+      {
+        name: 'Precision Vest Repair Kit',
+        bench: 'Pharmacy',
+        level: 'Lv.2',
+        profit: '+54,554 Alloy (ước tính)',
+        perHour: '+4,546 / giờ',
+        note: 'Bản chụp theo dõi Black Site (11/2026) — kiểm tra lại giá chợ trước khi chế.',
+        timerMin: 720,
+        verified: true
+      },
+      {
+        name: 'Field Med Crate',
+        bench: 'Pharmacy',
+        level: 'Lv.2',
+        profit: '+40,997 Alloy (ước tính)',
+        perHour: '+3,416 / giờ',
+        note: 'Chu kỳ 8 giờ phổ biến; tiện đặt trước khi ngủ hoặc đi làm.',
+        timerMin: 480,
+        verified: true
+      },
+      {
+        name: 'Micro Sight Riser',
+        bench: 'Tech',
+        level: 'Lv.2',
+        profit: '+8,389 Alloy (ước tính)',
+        perHour: '+932 / giờ',
+        note: 'Vốn thấp, phù hợp người mới nâng cấp Cyber Warfare.',
+        timerMin: 540,
+        verified: true
+      },
+      {
+        name: 'Stable Grip Base',
+        bench: 'Tech',
+        level: 'Lv.3',
+        profit: '+6,768 Alloy (ước tính)',
+        perHour: '+752 / giờ',
+        note: 'Lợi nhuận vừa phải, ổn định theo nhu cầu phụ kiện.',
+        timerMin: 540,
+        verified: true
+      },
+      {
+        name: 'Đạn vàng 6.8mm (M7 / M250)',
+        bench: 'Workbench',
+        level: 'Cao',
+        profit: 'Theo giá chợ (cộng đồng ưa chuộng)',
+        perHour: 'Chu kỳ 8 giờ',
+        note: 'Thường lời tốt hoặc dùng trực tiếp để tiết kiệm hơn mua Auction House.',
+        timerMin: 480,
+        verified: false
+      },
+      {
+        name: 'Đạn tím .300 BLK SUB',
+        bench: 'Workbench',
+        level: 'Trung bình',
+        profit: 'Theo giá chợ (lợi nhuận tốt)',
+        perHour: 'Mẻ 2x',
+        note: 'Kiểm tra giá nguyên liệu thực tế trong game trước khi bấm chế.',
+        timerMin: 480,
+        verified: false
+      },
+      {
+        name: 'Gold Elite Vest / Purple MK2 Vest',
+        bench: 'Armor Bench',
+        level: 'Cao',
+        profit: 'Tự chế dùng tiết kiệm ~150K+',
+        perHour: 'Chu kỳ 8 giờ',
+        note: 'Gợi ý cộng đồng: chế giáp mặc trực tiếp thường lợi hơn bán lẻ chịu phí.',
+        timerMin: 480,
+        verified: false
+      },
+      {
+        name: 'Purple Laser x4',
+        bench: 'Tech',
+        level: 'Trung bình',
+        profit: 'Theo giá chợ (quay vòng nhanh)',
+        perHour: 'Chu kỳ 4g30p',
+        note: 'Hợp khi bạn mở game thường xuyên trong ngày.',
+        timerMin: 270,
+        verified: false
+      }
+    ];
+
+    const GFX_PRESETS = {
+      fps: [
+        ['Chất lượng đồ họa', 'Smooth / Low (ưu tiên FPS)'],
+        ['Tốc độ khung hình (FPS)', '60 FPS hoặc mức cao nhất máy hỗ trợ'],
+        ['Khử răng cưa (Anti-Aliasing)', 'OFF'],
+        ['Đổ bóng (Shadows)', 'OFF (giảm tụt FPS mạnh)'],
+        ['Hiệu ứng (Effects)', 'Low (giảm rối mắt khi giao tranh)'],
+        ['Độ sáng (Brightness)', '110–120% (dễ nhìn địch trong góc tối)'],
+        ['Motion Blur / Depth of Field', 'OFF']
+      ],
+      balanced: [
+        ['Chất lượng đồ họa', 'Balanced / Medium'],
+        ['Tốc độ khung hình (FPS)', '60 FPS (không hy sinh FPS)'],
+        ['Khử răng cưa (Anti-Aliasing)', 'ON'],
+        ['Đổ bóng (Shadows)', 'Low (giữ chút chiều sâu)'],
+        ['Độ sáng (Brightness)', '100–110%'],
+        ['Motion Blur / Depth of Field', 'OFF']
+      ]
+    };
+
+    const SENS_DATA = [
+      ['Camera Sensitivity', '50 – 60', 'Điểm bắt đầu chuẩn'],
+      ['ADS Sensitivity', '40 – 50', 'Thấp hơn để ghìm tâm chuẩn'],
+      ['Scope 2x Sensitivity', '35 – 45', 'Chính xác tầm trung'],
+      ['Scope 4x Sensitivity', '25 – 35', 'Ổn định tầm xa'],
+      ['Gyroscope Sensitivity', '30 – 40', 'Hỗ trợ chỉnh tâm mịn'],
+      ['Gyroscope ADS', '20 – 30', 'Kiểm soát giật khi ngắm']
+    ];
+
+    const CHECKLIST_ITEMS = [
+      { id: 'c1', text: 'Bố cục HUD 4 ngón (4-finger claw): Ngón cái trái di chuyển, cái phải xoay tâm, trỏ trái bắn, trỏ phải ngắm.' },
+      { id: 'c2', text: 'Chỉnh độ mờ nút (Button Opacity) về 40–50% để không che khuất tầm nhìn.' },
+      { id: 'c3', text: 'Bật HRTF / 3D Audio, kéo SFX lên 100%, giảm nhạc nền về 0–10% để nghe rõ tiếng chân.' },
+      { id: 'c4', text: 'Bật Gyroscope độ nhạy thấp hơn cảm ứng để vi chỉnh tâm ở cự ly trung/xa.' },
+      { id: 'c5', text: 'Đặt Minimap góc trên phải (kích thước vừa), bật hiển thị FPS và Ping.' },
+      { id: 'c6', text: 'Vào Firing Range test 10 phút: nếu vẩy tâm quá đà thì giảm sensitivity, thiếu thì tăng nhẹ.' }
+    ];
+
+    // ---------- Safe Storage ----------
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+    function saveJSON(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+    }
+
+    let state = {
+      tab: 'builds',
+      mode: 'all',
+      cls: 'all',
+      search: '',
+      bench: 'all',
+      gfx: 'fps',
+      favorites: loadJSON('df_favs', ['ci-19', 'k437']),
+      checked: loadJSON('df_checks', {}),
+      timers: loadJSON('df_timers', [])
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'pointer-events-none');
+      el.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0', 'pointer-events-none');
+      }, 2200);
+    }
+
+    function copyText(txt, okMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast(okMsg)).catch(() => fallbackCopy(txt, okMsg));
+      } else {
+        fallbackCopy(txt, okMsg);
+      }
+    }
+    function fallbackCopy(txt, okMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      showToast(okMsg);
+    }
+
+    // ---------- Render Builds ----------
+    function buildCardHTML(w) {
+      const isFav = state.favorites.includes(w.id);
+      const tierCls = w.tier === 'BIC'
+        ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+        : w.tier === 'S'
+          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+          : 'bg-sky-500/20 text-sky-300 border-sky-500/40';
+      return `
+        <article class="tac-card rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold border ${tierCls}">${w.tier}</span>
+                <h3 class="text-base font-extrabold text-white">${w.name}</h3>
+                <span class="text-[11px] text-slate-400">${w.cls} • ${w.caliber}</span>
+              </div>
+              <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                ${w.modes.map(m => `<span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">${m}</span>`).join('')}
+                <span class="text-[10px] text-emerald-400 font-medium">• Operator: ${w.operator}</span>
+              </div>
+            </div>
+            <button type="button" data-fav="${w.id}" class="fav-btn p-2 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-emerald-500/50 transition" title="Ghim build">
+              <i data-lucide="bookmark" class="w-4 h-4 ${isFav ? 'fill-emerald-400 text-emerald-400' : 'text-slate-400'}"></i>
+            </button>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">${w.summary}</p>
+          <div class="flex flex-wrap gap-1.5">
+            ${w.attachments.map(a => `<span class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-200">${a}</span>`).join('')}
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-800/80 text-[11px] text-slate-400 gap-2">
+            <span class="truncate">Phụ: <strong class="text-slate-200">${w.sidearm}</strong> • ${w.utility}</span>
+            <button type="button" data-copy-build="${w.id}" class="copy-build-btn shrink-0 px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold hover:bg-emerald-500/25 transition">
+              Sao chép
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderBuilds() {
+      const q = state.search.trim().toLowerCase();
+      const list = WEAPON_BUILDS.filter(w => {
+        if (state.mode !== 'all' && !w.modes.includes(state.mode)) return false;
+        if (state.cls !== 'all' && w.cls !== state.cls) return false;
+        if (!q) return true;
+        return w.name.toLowerCase().includes(q) || w.summary.toLowerCase().includes(q) || w.cls.toLowerCase().includes(q) || w.operator.toLowerCase().includes(q);
+      });
+      document.getElementById('buildsGrid').innerHTML = list.map(buildCardHTML).join('') ||
+        `<div class="tac-card rounded-2xl p-6 text-center text-xs text-slate-400">Không tìm thấy build súng phù hợp.</div>`;
+
+      // Saved tab
+      const favs = WEAPON_BUILDS.filter(w => state.favorites.includes(w.id));
+      const badge = document.getElementById('savedBadge');
+      const clearBtn = document.getElementById('clearFavBtn');
+      const empty = document.getElementById('savedEmpty');
+      document.getElementById('savedBuildsGrid').innerHTML = favs.map(buildCardHTML).join('');
+      if (favs.length > 0) {
+        badge.textContent = favs.length;
+        badge.classList.remove('hidden');
+        clearBtn.classList.remove('hidden');
+        empty.classList.add('hidden');
+      } else {
+        badge.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+        empty.classList.remove('hidden');
+      }
+
+      document.querySelectorAll('.fav-btn').forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.fav;
+          if (state.favorites.includes(id)) {
+            state.favorites = state.favorites.filter(x => x !== id);
+            showToast('Đã bỏ ghim build súng.');
+          } else {
+            state.favorites.push(id);
+            showToast('Đã ghim build vào mục Đã ghim.');
+          }
+          saveJSON('df_favs', state.favorites);
+          renderBuilds();
+          if (window.lucide) lucide.createIcons();
+        };
+      });
+
+      document.querySelectorAll('.copy-build-btn').forEach(btn => {
+        btn.onclick = () => {
+          const w = WEAPON_BUILDS.find(x => x.id === btn.dataset.copyBuild);
+          if (!w) return;
+          const text = `[Delta Force] ${w.name} (${w.tier}-Tier • ${w.modes.join('/')})\nPhụ kiện: ${w.attachments.join(', ')}\nPhụ: ${w.sidearm} | Operator: ${w.operator}\nTiện ích: ${w.utility}`;
+          copyText(text, `Đã sao chép build ${w.name}!`);
+        };
+      });
+    }
+
+    // ---------- Crafting ----------
+    function updateCalculator() {
+      const sell = Number(document.getElementById('calcSell').value || 0);
+      const cost = Number(document.getElementById('calcCost').value || 0);
+      const feePct = Number(document.getElementById('calcFee').value || 0);
+      const hrs = Math.max(0.5, Number(document.getElementById('calcHours').value || 1));
+
+      const net = Math.round(sell * (1 - feePct / 100) - cost);
+      const perHr = Math.round(net / hrs);
+
+      const netEl = document.getElementById('calcNetProfit');
+      const hrEl = document.getElementById('calcPerHour');
+      netEl.textContent = (net >= 0 ? '+' : '') + net.toLocaleString('en-US');
+      hrEl.textContent = (perHr >= 0 ? '+' : '') + perHr.toLocaleString('en-US');
+      netEl.className = `text-lg font-extrabold tabular-nums mt-0.5 ${net >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      hrEl.className = `text-lg font-extrabold tabular-nums mt-0.5 ${perHr >= 0 ? 'text-amber-400' : 'text-rose-400'}`;
+    }
+
+    function renderCrafting() {
+      const items = state.bench === 'all' ? CRAFT_SUGGESTIONS : CRAFT_SUGGESTIONS.filter(i => i.bench === state.bench);
+      document.getElementById('craftList').innerHTML = items.map(it => `
+        <div class="tac-card rounded-2xl p-3.5 space-y-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-sm font-bold text-white">${it.name}</div>
+              <div class="text-[11px] text-slate-400">${it.bench} • ${it.level} ${it.verified ? '• <span class="text-emerald-400">Tracker 11/2026</span>' : '• <span class="text-amber-400">Gợi ý cộng đồng</span>'}</div>
+            </div>
+            <button type="button" data-start-craft="${it.name}|${it.timerMin}"
+              class="start-craft-btn shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-[11px] font-semibold text-emerald-400 transition">
+              + Hẹn giờ
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-3 text-xs pt-1">
+            <span class="text-emerald-400 font-semibold">${it.profit}</span>
+            <span class="text-amber-300">${it.perHour}</span>
+          </div>
+          <p class="text-[11px] text-slate-400">${it.note}</p>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.start-craft-btn').forEach(btn => {
+        btn.onclick = () => {
+          const [name, mins] = btn.dataset.startCraft.split('|');
+          addTimer(name, Number(mins));
+          switchTab('timers');
+        };
+      });
+    }
+
+    // ---------- Settings ----------
+    function renderSettings() {
+      document.getElementById('gfxRows').innerHTML = GFX_PRESETS[state.gfx].map(([k, v]) => `
+        <div class="py-2.5 flex items-center justify-between gap-3">
+          <span class="text-slate-400">${k}</span>
+          <span class="font-semibold text-white text-right">${v}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('sensRows').innerHTML = SENS_DATA.map(([k, v, n]) => `
+        <div class="py-2.5 flex items-center justify-between gap-3">
+          <div>
+            <div class="font-semibold text-white">${k}</div>
+            <div class="text-[10.5px] text-slate-400">${n}</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-emerald-400 font-bold tabular-nums shrink-0">${v}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('settingChecklist').innerHTML = CHECKLIST_ITEMS.map(item => {
+        const done = !!state.checked[item.id];
+        return `
+          <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 cursor-pointer">
+            <input type="checkbox" data-chk="${item.id}" ${done ? 'checked' : ''} class="mt-0.5 accent-emerald-500 w-4 h-4 shrink-0" />
+            <span class="${done ? 'line-through text-slate-500' : 'text-slate-200'} leading-snug">${item.text}</span>
+          </label>
+        `;
+      }).join('');
+
+      document.querySelectorAll('[data-chk]').forEach(cb => {
+        cb.onchange = () => {
+          state.checked[cb.dataset.chk] = cb.checked;
+          saveJSON('df_checks', state.checked);
+          renderSettings();
+        };
+      });
+    }
+
+    // ---------- Timers ----------
+    function addTimer(name, minutes) {
+      const endMs = Date.now() + minutes * 60 * 1000;
+      state.timers.push({ id: 't-' + Date.now() + Math.random().toString(16).slice(2, 6), name, endMs, notified: false });
+      saveJSON('df_timers', state.timers);
+      renderTimers();
+      showToast(`Đã bắt đầu hẹn giờ: ${name} (${minutes} phút)`);
+    }
+
+    function fmtLeft(ms) {
+      if (ms <= 0) return 'Sẵn sàng thu hoạch!';
+      const s = Math.floor(ms / 1000);
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      if (h > 0) return `${h}g ${String(m).padStart(2, '0')}p ${String(sec).padStart(2, '0')}s`;
+      return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+    }
+
+    function renderTimers() {
+      const dot = document.getElementById('timerDot');
+      dot.classList.toggle('hidden', state.timers.length === 0);
+
+      const container = document.getElementById('activeTimersList');
+      if (state.timers.length === 0) {
+        container.innerHTML = `<div class="tac-card rounded-2xl p-6 text-center text-xs text-slate-400">Chưa có mẻ chế tạo nào đang đếm ngược.</div>`;
+        return;
+      }
+
+      const now = Date.now();
+      container.innerHTML = state.timers.map(t => {
+        const left = t.endMs - now;
+        const done = left <= 0;
+        if (done && !t.notified) {
+          t.notified = true;
+          saveJSON('df_timers', state.timers);
+          if ('Notification' in window && Notification.permission === 'granted') {
+            try {
+              new Notification('Black Site — Thu hoạch xong!', { body: `${t.name} đã hoàn thành chế tạo.` });
+            } catch (e) {}
+          }
+        }
+        return `
+          <div class="tac-card rounded-2xl p-3.5 flex items-center justify-between gap-3 ${done ? 'border-emerald-500/60 bg-emerald-500/10' : ''}">
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-white truncate">${t.name}</div>
+              <div class="text-xs font-semibold tabular-nums mt-0.5 ${done ? 'text-emerald-400' : 'text-amber-300'}">${fmtLeft(left)}</div>
+            </div>
+            <button type="button" data-del-timer="${t.id}" class="del-timer-btn px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-rose-400 hover:border-rose-500">
+              Xóa
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.del-timer-btn').forEach(btn => {
+        btn.onclick = () => {
+          state.timers = state.timers.filter(x => x.id !== btn.dataset.delTimer);
+          saveJSON('df_timers', state.timers);
+          renderTimers();
+        };
+      });
+    }
+
+    // ---------- Tab Switching ----------
+    function switchTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const el = document.getElementById(`panel-${tab}`);
+      if (el) el.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('text-emerald-400', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('text-slate-400', !active);
+        btn.classList.toggle('font-medium', !active);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ---------- Init ----------
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+      document.getElementById('buildSearch').addEventListener('input', e => {
+        state.search = e.target.value;
+        renderBuilds();
+        if (window.lucide) lucide.createIcons();
+      });
+
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.mode = btn.dataset.mode;
+          document.querySelectorAll('.mode-btn').forEach(b => {
+            const act = b.dataset.mode === state.mode;
+            b.classList.toggle('bg-emerald-500', act);
+            b.classList.toggle('text-slate-950', act);
+            b.classList.toggle('font-semibold', act);
+            b.classList.toggle('text-slate-400', !act);
+          });
+          renderBuilds();
+          if (window.lucide) lucide.createIcons();
+        });
+      });
+
+      document.querySelectorAll('.cls-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.cls = btn.dataset.cls;
+          document.querySelectorAll('.cls-btn').forEach(b => {
+            const act = b.dataset.cls === state.cls;
+            b.classList.toggle('bg-slate-800', act);
+            b.classList.toggle('text-emerald-400', act);
+            b.classList.toggle('border-emerald-500/40', act);
+            b.classList.toggle('bg-[#121822]', !act);
+            b.classList.toggle('text-slate-400', !act);
+            b.classList.toggle('border-slate-800', !act);
+          });
+          renderBuilds();
+          if (window.lucide) lucide.createIcons();
+        });
+      });
+
+      document.querySelectorAll('.bench-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.bench = btn.dataset.bench;
+          document.querySelectorAll('.bench-btn').forEach(b => {
+            const act = b.dataset.bench === state.bench;
+            b.classList.toggle('bg-emerald-500', act);
+            b.classList.toggle('text-slate-950', act);
+            b.classList.toggle('font-semibold', act);
+            b.classList.toggle('bg-[#121822]', !act);
+            b.classList.toggle('text-slate-400', !act);
+          });
+          renderCrafting();
+        });
+      });
+
+      document.querySelectorAll('.gfx-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.gfx = btn.dataset.gfx;
+          document.querySelectorAll('.gfx-btn').forEach(b => {
+            const act = b.dataset.gfx === state.gfx;
+            b.classList.toggle('bg-emerald-500', act);
+            b.classList.toggle('text-slate-950', act);
+            b.classList.toggle('font-semibold', act);
+            b.classList.toggle('text-slate-400', !act);
+          });
+          renderSettings();
+        });
+      });
+
+      ['calcSell', 'calcCost', 'calcFee', 'calcHours'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateCalculator);
+      });
+
+      document.getElementById('copySensBtn').addEventListener('click', () => {
+        const txt = '[Delta Force Mobile Sensitivity]\n' + SENS_DATA.map(([k, v]) => `${k}: ${v}`).join('\n');
+        copyText(txt, 'Đã sao chép bộ độ nhạy Mobile!');
+      });
+
+      document.querySelectorAll('.timer-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [name, mins] = btn.dataset.preset.split('|');
+          addTimer(name, Number(mins));
+        });
+      });
+
+      document.getElementById('addCustomTimerBtn').addEventListener('click', () => {
+        const name = document.getElementById('customTimerName').value.trim() || 'Mẻ chế tạo';
+        const mins = Math.max(1, Number(document.getElementById('customTimerMin').value || 60));
+        addTimer(name, mins);
+        document.getElementById('customTimerName').value = '';
+      });
+
+      document.getElementById('clearFavBtn').addEventListener('click', () => {
+        state.favorites = [];
+        saveJSON('df_favs', state.favorites);
+        renderBuilds();
+        if (window.lucide) lucide.createIcons();
+      });
+
+      document.getElementById('notifPermBtn').addEventListener('click', () => {
+        if (!('Notification' in window)) {
+          showToast('Trình duyệt này chưa hỗ trợ thông báo.');
+          return;
+        }
+        Notification.requestPermission().then(p => {
+          showToast(p === 'granted' ? 'Đã bật thông báo hẹn giờ!' : 'Bạn đã từ chối quyền thông báo.');
+        });
+      });
+
+      renderBuilds();
+      updateCalculator();
+      renderCrafting();
+      renderSettings();
+      renderTimers();
+      try {
+        const qp = new URLSearchParams(window.location.search).get('tab');
+        if (qp && ['builds', 'crafting', 'settings', 'timers', 'saved'].includes(qp)) {
+          switchTab(qp);
+        }
+      } catch (e) {}
+      if (window.lucide) lucide.createIcons();
+
+      const HOUR_MS = 60 * 60 * 1000;
+      let syncCountdownSec = 3600;
+      let liveBuildsData = WEAPON_BUILDS;
+
+      function fmtSyncCountdown(s) {
+        const m = Math.floor(Math.max(0, s) / 60);
+        const r = Math.max(0, s) % 60;
+        return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+      }
+
+      async function syncBuildsHourly(isManual = false) {
+        const icon = document.getElementById('syncIcon');
+        const statusEl = document.getElementById('syncStatusText');
+        const badgeEl = document.getElementById('communitySyncBadge');
+        const feedEl = document.getElementById('communityFeedList');
+        if (icon) icon.classList.add('animate-spin');
+
+        let gotBuilds = false;
+        let gotFeed = false;
+
+        // 1. Optional live JSON feed (for hosted PWA updates without reinstalling)
+        try {
+          const bRes = await fetch('./builds_live.json?t=' + Date.now());
+          if (bRes.ok) {
+            const j = await bRes.json();
+            if (j && Array.isArray(j.weapons) && j.weapons.length > 0) {
+              WEAPON_BUILDS.splice(0, WEAPON_BUILDS.length, ...j.weapons);
+              saveJSON('df_live_weapons', j.weapons);
+              gotBuilds = true;
+            }
+          }
+        } catch (e) {}
+
+        // 2. Live r/DeltaForceGlobal hot discussions
+        try {
+          const rRes = await fetch('https://www.reddit.com/r/DeltaForceGlobal/hot.json?limit=4', {
+            headers: { Accept: 'application/json' }
+          });
+          if (rRes.ok) {
+            const rJson = await rRes.json();
+            const posts = (rJson && rJson.data && Array.isArray(rJson.data.children)) ? rJson.data.children : [];
+            const rows = posts.slice(0, 4).map(c => {
+              const p = c.data || {};
+              const url = p.permalink ? `https://www.reddit.com${p.permalink}` : 'https://www.reddit.com/r/DeltaForceGlobal/';
+              return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="block p-2 rounded-lg bg-slate-950/70 border border-slate-800/80 hover:border-sky-500/60 transition">
+                <div class="font-semibold text-slate-200 line-clamp-1">${String(p.title || '').replace(/</g, '&lt;')}</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">${p.score || 0} ▲ • ${p.num_comments || 0} bình luận</div>
+              </a>`;
+            }).join('');
+            if (rows && feedEl) {
+              feedEl.innerHTML = rows;
+              gotFeed = true;
+            }
+          }
+        } catch (e) {}
+
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        saveJSON('df_last_sync_ms', Date.now());
+        syncCountdownSec = 3600;
+        if (document.getElementById('hourlyCountdown')) {
+          document.getElementById('hourlyCountdown').textContent = fmtSyncCountdown(syncCountdownSec);
+        }
+
+        if (gotBuilds || gotFeed) {
+          if (statusEl) statusEl.textContent = `Đã đồng bộ lúc ${hh}:${mm} • Tự cập nhật 60p`;
+          if (badgeEl) {
+            badgeEl.textContent = `Trực tuyến • ${hh}:${mm}`;
+            badgeEl.className = 'text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-semibold';
+          }
+          renderBuilds();
+          if (window.lucide) lucide.createIcons();
+          showToast(`Đã cập nhật meta mới nhất lúc ${hh}:${mm}!`);
+        } else {
+          if (badgeEl) badgeEl.textContent = `Ngoại tuyến • ${hh}:${mm}`;
+          if (isManual) showToast('Không thể kết nối mạng ngoài — đang giữ bản Season Aurora / S12 đã xác thực.');
+        }
+
+        if (icon) icon.classList.remove('animate-spin');
+      }
+
+      // Restore cached live builds if previously fetched
+      const cachedWeapons = loadJSON('df_live_weapons', null);
+      if (Array.isArray(cachedWeapons) && cachedWeapons.length > 0) {
+        WEAPON_BUILDS.splice(0, WEAPON_BUILDS.length, ...cachedWeapons);
+        renderBuilds();
+      }
+
+      document.getElementById('syncNowBtn').addEventListener('click', () => syncBuildsHourly(true));
+
+      // Compute remaining countdown from last sync
+      const lastSyncMs = Number(loadJSON('df_last_sync_ms', 0));
+      if (!lastSyncMs || Date.now() - lastSyncMs >= HOUR_MS) {
+        syncBuildsHourly(false);
+      } else {
+        syncCountdownSec = Math.max(1, Math.floor((HOUR_MS - (Date.now() - lastSyncMs)) / 1000));
+      }
+
+      setInterval(() => {
+        if (state.timers.length > 0) renderTimers();
+        syncCountdownSec -= 1;
+        if (syncCountdownSec <= 0) {
+          syncBuildsHourly(false);
+        } else {
+          const cd = document.getElementById('hourlyCountdown');
+          if (cd) cd.textContent = fmtSyncCountdown(syncCountdownSec);
+        }
+      }, 1000);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+{
+  "id": "./index.html",
+  "name": "Delta Force Mobile Hub",
+  "short_name": "DF Hub",
+  "description": "Ứng dụng tổng hợp Build súng Meta Delta Force (Season Aurora / S12), gợi ý chế tạo & máy tính lãi Black Site, cấu hình Setting Mobile và hẹn giờ thu hoạch.",
+  "lang": "vi",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
+  "background_color": "#0a0e14",
+  "theme_color": "#10b981",
+  "categories": [
+    "games",
+    "utilities",
+    "entertainment"
+  ],
+  "prefer_related_applications": false,
+  "related_applications": [],
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
+  "edge_side_panel": {
+    "preferred_width": 400
+  },
+  "icons": [
+    {
+      "src": "icons/icon192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon192-maskable.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "screenshots/screenshot-mobile.png",
+      "sizes": "540x960",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Giao diện Build súng Delta Force trên điện thoại"
+    },
+    {
+      "src": "screenshots/screenshot-wide.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Giao diện Delta Force Mobile Hub & Black Site"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Build súng Meta",
+      "short_name": "Build",
+      "description": "Mở nhanh danh sách build súng Season Aurora / S12",
+      "url": "./index.html?tab=builds",
+      "icons": [
+        {
+          "src": "icons/icon192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Bàn chế tạo Black Site",
+      "short_name": "Chế tạo",
+      "description": "Máy tính lãi ròng và gợi ý chế đồ",
+      "url": "./index.html?tab=crafting",
+      "icons": [
+        {
+          "src": "icons/icon192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Setting Mobile",
+      "short_name": "Setting",
+      "description": "Cấu hình đồ họa Max FPS, độ nhạy và HUD 4 ngón",
+      "url": "./index.html?tab=settings",
+      "icons": [
+        {
+          "src": "icons/icon192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Hẹn giờ chế tạo",
+      "short_name": "Hẹn giờ",
+      "description": "Xem đồng hồ đếm ngược các mẻ đồ đang chế",
+      "url": "./index.html?tab=timers",
+      "icons": [
+        {
+          "src": "icons/icon192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}
